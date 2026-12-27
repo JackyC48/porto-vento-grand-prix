@@ -12,6 +12,7 @@
   const T = THREE, GP = window.GP, S = GP.sim, { clamp, lerp, wrapAngle } = GP.util, H = GP.groundHeight;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const phone = matchMedia('(pointer: coarse)').matches;
+  const mode = name => matchMedia(`(display-mode: ${name})`).matches, backQuits = !('standalone' in navigator) && (mode('fullscreen') || mode('standalone'));
   const form = $('setup');
   const HELP = {
     full: 'Brakes for corners and helps you steer.',
@@ -77,8 +78,16 @@
     if (name === 'pause') $('p-resume').focus({ preventScroll: true });
     if (name === 'result') $('r-again').focus({ preventScroll: true });
     if (name === 'drive') { document.activeElement && document.activeElement.blur(); window.focus(); }
+    if (backQuits && name === 'drive' && !racing()) history.pushState({ racing: true }, '');
+    if (backQuits && name === 'menu' && racing()) history.back();
     frameMenu();
   }
+
+  // In the installed app, an Android phone's back gesture would close the game in the middle of a race. One extra step in
+  // the history makes it pause the race instead, or go from the pause or result screen to the menu. Not on iPhones: their
+  // back gesture only works when there is something to go back to, and a thumb that steers would set it off.
+  const racing = () => !!(history.state && history.state.racing);
+  if (backQuits) addEventListener('popstate', () => { if (racing()) return; if (screen === 'drive') pause(true); else if (screen !== 'menu') toMenu(); });
 
   // The car on show behind the menu, parked by the harbour wall.
   const SPOT = { s: -372, lat: -9.6 };
@@ -297,7 +306,7 @@
     moveCamera(race.player, models[0], 0.016); world.update(0, camera, race.player);
     renderer.compile(scene, camera);
 
-    $('b-full').hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled);      // not offered on iPhones or inside some frames
+    $('b-full').hidden = mode('fullscreen') || !(document.fullscreenEnabled || document.webkitFullscreenEnabled);      // not offered on iPhones, inside some frames or in the installed app
     form.addEventListener('change', menuChanged);
     form.addEventListener('submit', e => { e.preventDefault(); if (!$('go').disabled) start(choice()); });
     addEventListener('keydown', e => { if (e.key === 'Enter' && screen === 'menu' && !/BUTTON|A/.test(document.activeElement.tagName)) { e.preventDefault(); start(choice()); } });
