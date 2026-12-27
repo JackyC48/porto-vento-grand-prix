@@ -8,7 +8,7 @@ import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const found = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p => p && existsSync(p));
 
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -17,25 +17,33 @@ export const shots = process.env.SHOTS;                  // set SHOTS to a folde
 
 // Open the game in a fresh browser and wait until it can be played.
 export async function openGame(options = {}) {
-  const site = await serve(), chrome = await launch(options.flags), page = await chrome.page(options);
+  const site = await serve(), chrome = await launch(options.flags), end = async () => { await chrome.close(); site.close(); };
+  try { return await start(options, site, chrome, end); } catch (e) { await end(); throw e; }
+}
+
+async function start(options, site, chrome, end) {
+  const page = await chrome.page(options);
   if (options.before) await page.say('Page.addScriptToEvaluateOnNewDocument', { source: `(${options.before})()` });
   page.ready = () => page.until(() => window.game && game.screen === 'menu' && !document.getElementById('go').disabled, 30000);
-  page.url = site.url;
-  page.end = async () => { await chrome.close(); site.close(); };
+  page.url = site.url; page.site = site;
+  page.end = end;
   page.picture = async name => { if (shots) await page.shot(join(shots, name + '.jpg')); };
   await page.goto(site.url); await page.ready();
   return page;
 }
 
+// Serves the game. For a test, "edits" can change, delay or break a file: edits['js/hud.js'] = { change: text => text, delay: 500, fail: true }.
 export async function serve() {
-  const server = createServer(async (req, res) => {
+  const edits = {}, server = createServer(async (req, res) => {
     if (req.url === '/favicon.ico') { res.writeHead(204); return res.end(); }
     const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^[/\\]+/, '') || 'index.html';
-    try { const body = await readFile(join(root, path)); res.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream', 'cache-control': 'no-store' }); res.end(body); }
+    const edit = edits[path] || {};
+    if (edit.delay) await sleep(edit.delay);
+    try { if (edit.fail) throw new Error('broken for a test'); let body = await readFile(join(root, path)); if (edit.change) body = edit.change(String(body)); res.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream', 'cache-control': 'no-store' }); res.end(body); }
     catch { res.writeHead(404); res.end(); }
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
-  return { url: `http://127.0.0.1:${server.address().port}/`, close: () => server.close() };
+  return { url: `http://127.0.0.1:${server.address().port}/`, edits, close: () => { server.close(); server.closeAllConnections(); } };
 }
 
 export async function launch(flags = []) {
@@ -57,9 +65,9 @@ export async function launch(flags = []) {
   };
   const send = (method, params = {}, sessionId) => new Promise((ok, no) => { waiting.set(++id, { ok, no, method }); ws.send(JSON.stringify({ id, method, params, sessionId })); });
 
-  async function page({ width = 1280, height = 760, scale = 1, touch = false, dark = false, calm = false, slow = 1 } = {}) {
-    const { browserContextId } = await send('Target.createBrowserContext');
-    const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, width, height });
+  async function page({ width = 1280, height = 760, scale = 1, touch = false, dark = false, calm = false, slow = 1, regular = false } = {}) {
+    const { browserContextId } = regular ? {} : await send('Target.createBrowserContext');      // otherwise like a private window
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank', width, height, ...(regular ? { newWindow: true } : { browserContextId }) });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const say = (method, params) => send(method, params, sessionId), problems = [], notes = [];
     listeners.push(m => {
@@ -95,6 +103,13 @@ export async function launch(flags = []) {
       touches: points => say('Input.dispatchTouchEvent', { type: points.length ? 'touchStart' : 'touchEnd', touchPoints: points }), centre,
       moves: points => say('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points }),
       shot: async file => { const { data } = await say('Page.captureScreenshot', { format: file.endsWith('.jpg') ? 'jpeg' : 'png', ...(file.endsWith('.jpg') ? { quality: 88 } : {}) }); await writeFile(file, Buffer.from(data, 'base64')); return file; },
+      // Cuts the page and its background worker off from the internet.
+      offline: async () => {
+        const workers = (await send('Target.getTargets')).targetInfos.filter(t => t.type === 'service_worker' && t.url.startsWith('http'));
+        const each = [say, ...await Promise.all(workers.map(async w => { const { sessionId } = await send('Target.attachToTarget', { targetId: w.targetId, flatten: true }); return (method, params) => send(method, params, sessionId); }))];
+        for (const tell of each) { await tell('Network.enable'); await tell('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); }
+        return workers.length;
+      },
       close: () => send('Target.closeTarget', { targetId })
     };
   }

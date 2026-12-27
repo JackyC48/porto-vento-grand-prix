@@ -31,14 +31,17 @@ async function check(t, kind) {
   const look = async (screen, ids, w, h) => { for (const q of await p.run(inspect, ids, w, h, kind === 'touch')) found.push(`${screen} ${w}x${h}: ${q}`); await p.picture(`layout-${kind}-${w}x${h}-${screen}`); };
   for (const [w, h] of sizes[kind]) {
     await p.size(w, h); await sleep(120);
-    // The host shows the share button only on the published page, so show it here.
-    await p.run(() => { document.querySelector('claude-share').hidden = false; });
+    // These two buttons only appear on the published pages, one on each, so show them here.
+    await p.run(() => { document.querySelector('claude-share').hidden = document.getElementById('install').hidden = false; });
     await look('menu', [], w, h);
-    const covered = await p.run(() => {
-      const s = document.getElementById('share').getBoundingClientRect(), text = document.createRange();
-      return ['h1', '#setup', '#keys'].filter(q => { const e = document.querySelector(q); text.selectNodeContents(e); const b = q === 'h1' ? text.getBoundingClientRect() : e.getBoundingClientRect(); return Math.min(s.right, b.right) - Math.max(s.left, b.left) > 1 && Math.min(s.bottom, b.bottom) - Math.max(s.top, b.top) > 1; });
-    });
-    for (const q of covered) found.push(`menu ${w}x${h}: the share button covers ${q}`);
+    const covered = await p.run(() => ['share', 'install'].flatMap(id => {
+      const s = document.getElementById(id).getBoundingClientRect(), text = document.createRange();
+      return ['h1', '#setup', '#keys'].filter(q => { const e = document.querySelector(q); text.selectNodeContents(e); const b = q === 'h1' ? text.getBoundingClientRect() : e.getBoundingClientRect(); return Math.min(s.right, b.right) - Math.max(s.left, b.left) > 1 && Math.min(s.bottom, b.bottom) - Math.max(s.top, b.top) > 1; }).map(q => `#${id} covers ${q}`);
+    }));
+    for (const q of covered) found.push(`menu ${w}x${h}: ${q}`);
+    await p.run(() => { document.getElementById('install-how').hidden = false; });
+    await look('install', ['install', 'install-how'], w, h);
+    await p.run(() => { document.getElementById('install-how').hidden = true; });
     const go = await p.run(() => { const b = document.getElementById('go').getBoundingClientRect(); return b.bottom <= innerHeight && b.top >= 0; });
     if (!go) found.push(`menu ${w}x${h}: the start button is out of sight`);
     await p.run(() => { game.start({ mode: 'race', team: 'halden', level: 'hard', laps: 10, help: 'full' }); for (let k = 0; k < 480; k++) game.race.step(); });
@@ -52,3 +55,22 @@ async function check(t, kind) {
   }
   assert.equal(found.join('\n'), ''); assert.deepEqual(p.problems, []);
 }
+
+// A race only sometimes gets this far down the field and this far in laps, so the longest text is filled in here.
+test('the longest place and lap count fit on phones', { skip: missing, timeout: 60000 }, async t => {
+  const p = await openGame({ touch: true }), found = [];
+  t.after(p.end);
+  await p.run(() => game.start({ mode: 'race', team: 'solaro', level: 'easy', laps: 10, help: 'full' }));
+  for (const [w, h] of [[320, 560], [360, 640], [375, 667], [390, 844], [412, 860], [430, 930], [480, 800], [568, 320], [667, 375], [844, 390]]) {
+    await p.size(w, h); await sleep(120);
+    const covered = await p.run(() => {
+      const box = id => document.getElementById(id).getBoundingClientRect();
+      document.getElementById('place').textContent = 'P10'; document.getElementById('lapsmall').textContent = 'Lap 10/10';
+      const s = box('spot');
+      return ['tools', 'map', 'lights', 'times'].filter(id => { const b = box(id); return b.width && Math.min(s.right, b.right) - Math.max(s.left, b.left) > 1 && Math.min(s.bottom, b.bottom) - Math.max(s.top, b.top) > 1; });
+    });
+    for (const id of covered) found.push(`${w}x${h}: the place covers #${id}`);
+    await p.picture(`longest-${w}x${h}`);
+  }
+  assert.equal(found.join('\n'), '');
+});
