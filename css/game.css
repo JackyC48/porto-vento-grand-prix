@@ -1,0 +1,165 @@
+/* One daylight palette for the whole game, in both themes: ink panels over sea and sky, white menus, kerb red. */
+:root {
+  color-scheme: light;
+  --ink: #0f2a33; --ink2: #24505c; --red: #d8242f; --paper: #ffffff; --mist: #e4eef0; --go: #1f9d5b;
+  --panel: rgba(12, 34, 42, .9);
+  --l: max(14px, env(safe-area-inset-left, 0px)); --r: max(14px, env(safe-area-inset-right, 0px));
+  --t: max(14px, env(safe-area-inset-top, 0px)); --b: max(14px, env(safe-area-inset-bottom, 0px));
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body {
+  margin: 0; overflow: hidden; color: var(--ink); font: 500 16px/1.4 Archivo, "Helvetica Neue", Arial, sans-serif;
+  background: linear-gradient(#3f8fcb, #a8d6ea 46%, #f7ecd8 58%, #2fa9b6 58.2%, #14708c 74%, #4b4d52 74.2%);
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+}
+[hidden] { display: none !important; }
+canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .5s; touch-action: none; }
+canvas#view.ready { opacity: 1; }
+h1, h2, p, dl, dd, ol, fieldset { margin: 0; padding: 0; border: 0; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+
+/* ---------- Menu ---------- */
+#menu {
+  position: fixed; inset: 0; overflow-y: auto; display: grid; align-content: start; align-content: safe center; gap: 14px;
+  padding: var(--t) var(--r) var(--b) max(3.5vw, var(--l)); grid-template-columns: minmax(0, 350px); pointer-events: none;
+}
+#menu > * { pointer-events: auto; }
+h1 { font-size: clamp(38px, 5.4vw, 60px); font-weight: 900; font-style: italic; font-stretch: 112%; line-height: .92; letter-spacing: -.02em; width: min(9.2em, 90vw); text-wrap: balance; }
+#setup { background: var(--paper); border-radius: 12px; padding: 16px; display: grid; gap: 13px; }
+legend { font-size: 14px; font-weight: 600; padding: 0 0 5px; }
+.seg > div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--mist); border-radius: 8px; padding: 3px; }
+.seg label, #teams label { position: relative; display: block; cursor: pointer; }
+.seg input, #teams input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.seg span { display: grid; place-items: center; min-height: 38px; border-radius: 6px; font-weight: 650; font-size: 15px; }
+.seg input:checked + span { background: var(--ink); color: #fff; }
+.seg input:focus-visible + span, #teams input:focus-visible + span { outline: 3px solid var(--red); outline-offset: 1px; }
+.pair { display: grid; grid-template-columns: 1.75fr 1fr; gap: 10px; }
+#teams div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+#teams span { display: block; height: 42px; border-radius: 8px; border: 2px solid rgba(15, 42, 51, .25); }
+#teams input:checked + span { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--ink); border-color: transparent; }
+#helptext { font-size: 14px; padding-top: 6px; color: var(--ink2); }
+#go { position: sticky; bottom: 0; min-height: 54px; border: 0; border-radius: 8px; box-shadow: 0 0 0 7px var(--paper); background: var(--red); color: #fff; font-size: 21px; font-weight: 800; font-style: italic; font-stretch: 108%; }
+#go:hover:not(:disabled) { background: #bd1822; }
+#go:disabled { background: var(--ink2); cursor: progress; }
+#loadbar { width: 100%; height: 6px; appearance: none; border: 0; border-radius: 3px; background: var(--mist); overflow: hidden; }
+#loadbar::-webkit-progress-bar { background: var(--mist); } #loadbar::-webkit-progress-value { background: var(--red); } #loadbar::-moz-progress-bar { background: var(--red); }
+#keys { font-size: 14px; font-weight: 600; line-height: 2; background: var(--panel); color: #fff; border-radius: 10px; padding: 6px 12px; justify-self: start; }
+kbd { font: inherit; background: #fff; color: var(--ink); border-radius: 4px; padding: 1px 6px; margin-left: 4px; }
+.fortouch { display: none; line-height: 1.4; }
+.istouch .fortouch { display: inline; } .istouch .forkeys { display: none; }
+@media (orientation: landscape) { .fortouch i { display: none; } } .fortouch i { font-style: normal; }
+claude-share { position: absolute; top: var(--t); right: var(--r); }
+#share { min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font-weight: 700; }
+
+/* ---------- Race display ---------- */
+#hud { position: fixed; inset: 0; pointer-events: none; color: #fff; font-variant-numeric: tabular-nums; }
+#tower, #times, #dash, #spot { position: absolute; background: var(--panel); border-radius: 8px; }
+#tower { left: var(--l); top: var(--t); width: 178px; overflow: hidden; }
+#lapcount { background: var(--red); font-weight: 700; padding: 5px 11px; font-size: 16px; }
+#lapcount b { font-size: 19px; }
+#order { position: relative; list-style: none; }
+#order li { position: absolute; left: 0; right: 0; height: 26px; display: grid; grid-template-columns: 26px 5px 46px 1fr; align-items: center; gap: 7px; padding-right: 10px; font-size: 15px; font-weight: 600; transition: transform .4s cubic-bezier(.3, .8, .3, 1); }
+#order li > b { text-align: right; font-weight: 700; }
+#order li > i { height: 17px; border-radius: 2px; }
+#order li > small { text-align: right; font-size: 14px; font-weight: 500; color: #c9dde2; }
+#order li.me { background: #fff; color: var(--ink); } #order li.me small { color: var(--ink); }
+#spot { display: none; left: var(--l); top: var(--t); padding: 5px 12px 7px; align-items: baseline; column-gap: 6px; }
+#place { font-size: 30px; font-weight: 800; font-style: italic; line-height: 1; } #placeof { font-size: 14px; } #lapsmall { font-size: 14px; font-weight: 700; margin-left: 8px; }
+#tools { position: absolute; right: var(--r); top: var(--t); display: flex; gap: 6px; pointer-events: auto; }
+#tools button { width: 40px; height: 40px; border: 0; border-radius: 8px; background: var(--panel); display: grid; place-items: center; }
+#tools button:hover { background: var(--ink2); }
+#tools svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#tools .off #waves { display: none; }
+#times { right: var(--r); top: calc(var(--t) + 48px); width: 178px; padding: 8px 12px 9px; }
+#now { font-size: 25px; font-weight: 750; line-height: 1.15; }
+#delta { display: inline-block; font-size: 17px; font-weight: 750; border-radius: 4px; padding: 0 7px; margin: 2px 0 3px; background: var(--go); } #delta.slow { background: var(--red); }
+#times dl div { display: flex; justify-content: space-between; font-size: 15px; } #times dt { color: #c9dde2; } #times dd { font-weight: 650; }
+#map { position: absolute; left: calc(var(--l) - 6px); bottom: calc(var(--b) - 6px); width: 200px; height: 138px; }
+#dash { right: var(--r); bottom: var(--b); width: 232px; padding: 11px 13px 12px; display: grid; grid-template-columns: 18px 62px 1fr; column-gap: 10px; align-items: end; }
+#revs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(15, 1fr); gap: 3px; margin-bottom: 9px; }
+#revs i { height: 9px; border-radius: 2px; background: #35525b; }
+#revs i.on { background: #37d07c; } #revs i.on:nth-child(n+7) { background: #ff4438; } #revs i.on:nth-child(n+12) { background: #55b9ff; }
+#pedals { display: flex; gap: 4px; height: 58px; align-self: center; } #pedals i { flex: 1; border-radius: 2px; background: linear-gradient(var(--c), var(--c)) bottom / 100% var(--v, 0%) no-repeat #35525b; }
+#gasbar { --c: #37d07c; } #brakebar { --c: #ff4438; }
+#gear { font-size: 66px; font-weight: 850; font-style: italic; line-height: .86; text-align: center; }
+#speed { display: grid; text-align: right; line-height: 1; } #kmh { font-size: 44px; font-weight: 800; font-stretch: 92%; } #speed span { font-size: 14px; color: #c9dde2; }
+#charge { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 9px; font-size: 14px; font-weight: 650; margin-top: 9px; }
+#charge div { height: 11px; border-radius: 3px; background: #35525b; overflow: hidden; } #battery { display: block; height: 100%; width: 100%; background: #ffd23e; transform-origin: left; }
+#charge.on div { box-shadow: 0 0 0 2px #fff; }
+#lights { position: absolute; left: 50%; top: calc(var(--t) + 52px); transform: translateX(-50%); display: flex; gap: 9px; background: #101416; border-radius: 10px; padding: 9px 12px; }
+#lights i { width: 36px; height: 36px; border-radius: 50%; background: #3b1412; } #lights i.on { background: #ff2418; box-shadow: 0 0 16px 3px rgba(255, 50, 36, .75); }
+#message { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 2 * (var(--l) + 188px)); text-align: center; text-wrap: balance; font-size: clamp(24px, 4.4vw, 42px); font-weight: 850; font-style: italic; font-stretch: 108%; line-height: 1.1; background: var(--panel); border-radius: 8px; padding: 7px 18px 9px; opacity: 0; transition: opacity .2s; }
+#lights:not([hidden]) ~ #message { top: max(17%, calc(var(--t) + 118px)); }
+#message.show { opacity: 1; } #message.good { background: var(--go); } #message.bad { background: var(--red); }
+
+/* ---------- Touch controls ---------- */
+#touch { position: fixed; inset: 0; pointer-events: none; }
+#touch * { touch-action: none; }
+.istouch { --pad: min(44vw, 250px); }
+#t-steer { position: absolute; left: var(--l); bottom: calc(var(--b) + 4px); width: var(--pad); height: 108px; pointer-events: auto; border-radius: 14px; background: rgba(12, 34, 42, .5); }
+#t-steer span { position: absolute; left: 14px; right: 14px; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: rgba(255, 255, 255, .55); }
+#t-steer i { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+#t-pedals { position: absolute; right: var(--r); bottom: calc(var(--b) + 4px); display: grid; grid-template: "s s" 46px "b g" 108px / 78px 78px; gap: 8px; pointer-events: auto; }
+#t-pedals button { border: 0; border-radius: 12px; color: #fff; font-weight: 750; font-size: 16px; background: rgba(12, 34, 42, .6); }
+#t-boost { grid-area: s; } #t-brake { grid-area: b; } #t-gas { grid-area: g; }
+#t-gas.down { background: var(--go); } #t-brake.down { background: var(--red); }
+#t-boost { background: linear-gradient(#ffd23e, #ffd23e) left bottom / var(--v, 100%) 7px no-repeat rgba(12, 34, 42, .6) !important; overflow: hidden; } #t-boost.down { box-shadow: inset 0 0 0 3px #ffd23e; }
+/* The speed display becomes one line above the steering pad, clear of the car; the battery is on the Boost button. */
+.istouch #dash { left: var(--l); right: auto; bottom: calc(var(--b) + 120px); width: var(--pad); height: 46px; padding: 6px 12px 0; grid-template: 5px 1fr / auto 1fr; gap: 0 10px; align-items: center; }
+.istouch #pedals, .istouch #charge { display: none; }
+.istouch #revs { margin: 0; } .istouch #revs i { height: 5px; }
+.istouch #gear, .istouch #kmh { font-size: 27px; line-height: 1; } .istouch #speed { display: flex; justify-content: flex-end; align-items: baseline; gap: 5px; }
+.istouch #tools button { width: 44px; height: 44px; } .istouch #times { top: calc(var(--t) + 52px); }
+
+/* ---------- Pause and result ---------- */
+.sheet { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(430px, calc(100vw - 28px)); max-height: calc(100% - 28px); overflow-y: auto; background: var(--paper); border-radius: 14px; padding: 20px; display: grid; gap: 10px; }
+.sheet h2 { font-size: 34px; font-weight: 900; font-style: italic; font-stretch: 108%; line-height: 1.05; letter-spacing: -.01em; }
+.sheet button { min-height: 48px; border: 0; border-radius: 8px; background: var(--mist); font-weight: 700; font-size: 17px; }
+.sheet button:hover { background: #d3e2e5; }
+.sheet button.main { background: var(--red); color: #fff; } .sheet button.main:hover { background: #bd1822; }
+#pause { width: min(320px, calc(100vw - 28px)); }
+.sheet .pair { grid-template-columns: 1fr 1fr; position: sticky; bottom: -20px; margin: 0 -20px -20px; padding: 8px 20px 20px; background: var(--paper); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
+th { text-align: left; font-size: 14px; font-weight: 600; color: var(--ink2); padding: 3px 6px; } td { padding: 4px 6px; border-top: 1px solid #dbe6e8; font-weight: 550; }
+th:nth-child(n+3), td:nth-child(n+3) { text-align: right; }
+td i { display: inline-block; width: 6px; height: 15px; border-radius: 2px; margin-right: 8px; vertical-align: -2px; border: 1px solid rgba(15, 42, 51, .2); }
+tr.me td { background: var(--ink); color: #fff; } td.top { color: #7a2bb8; font-weight: 750; } tr.me td.top { color: #e3bbff; }
+
+/* ---------- Smaller screens ---------- */
+@media (max-width: 860px) {
+  #tower, #times { width: 160px; } #map { width: 150px; height: 104px; } #dash { width: 200px; grid-template-columns: 16px 48px 1fr; } #gear { font-size: 54px; } #kmh { font-size: 38px; }
+}
+/* On a tablet the map sits under the timing tower, above the steering pad. */
+.istouch #map { bottom: auto; top: calc(var(--t) + 300px); }
+/* Set by main.js when the window is too small for the timing tower: place, map and lap times in the top corners. */
+.compact #tower { display: none; } .compact #spot { display: flex; }
+.compact #times { width: 142px; padding: 5px 10px 7px; } .compact #now { font-size: 20px; } .compact #times dl div { font-size: 14px; }
+.compact #map { left: calc(var(--l) - 6px); top: calc(var(--t) + 50px); bottom: auto; width: 120px; height: 83px; }
+.compact:not(.istouch) #dash { width: 176px; padding: 8px 10px 9px; grid-template-columns: 14px 40px 1fr; column-gap: 8px; }
+.compact:not(.istouch) #gear { font-size: 42px; } .compact:not(.istouch) #kmh { font-size: 32px; } .compact #pedals { height: 42px; } .compact #revs { margin-bottom: 6px; } .compact #charge { margin-top: 6px; }
+.compact #lights { top: var(--t); } .compact #lights i { width: 28px; height: 28px; } .compact #lights { padding: 7px 10px; gap: 7px; }
+.compact #lights ~ #message { top: calc(var(--t) + 52px); font-size: 22px; padding: 5px 12px 6px; max-width: calc(100vw - 2 * (var(--l) + 152px)); }
+@media (max-width: 620px) and (orientation: portrait) {
+  .compact #lights { top: calc(var(--t) + 142px); } .compact #lights ~ #message { top: calc(var(--t) + 142px); max-width: calc(100vw - 28px); font-size: 24px; } .compact #lights:not([hidden]) ~ #message { top: calc(var(--t) + 194px); }
+}
+@media (max-width: 760px) and (orientation: portrait) { .istouch { --pad: calc(100vw - var(--l) - var(--r) - 178px); } }
+@media (max-width: 620px) and (orientation: landscape) {
+  .compact #lights { top: calc(var(--t) + 52px); } .compact #lights ~ #message { font-size: 17px; padding: 4px 10px 5px; } .compact #lights:not([hidden]) ~ #message { top: calc(var(--t) + 98px); max-width: calc(100vw - 28px); }
+}
+@media (max-width: 410px) { #placeof { display: none; } }
+@media (max-height: 335px) { #map, #times dl { display: none; } }
+@media (max-width: 720px) and (orientation: portrait) {
+  #menu { grid-template-columns: minmax(0, 1fr); align-content: space-between; padding: calc(var(--t) + 6px) var(--r) var(--b) var(--l); gap: 10px; }
+  h1 { font-size: clamp(30px, 9.2vw, 52px); } #setup { padding: 13px; gap: 9px; margin-top: clamp(118px, 100vh - 530px, 27vh); }
+}
+@media (min-width: 540px) and (max-width: 720px) and (orientation: portrait) { h1 { font-size: 5.7vw; width: auto; } }
+@media (max-height: 640px) and (orientation: landscape) {
+  #menu { gap: 8px; grid-template-columns: minmax(0, 340px); } h1 { font-size: 32px; width: auto; } #setup { padding: 11px 13px; gap: 8px; } .seg span { min-height: 34px; } #teams span { height: 34px; } #go { min-height: 46px; } legend { padding-bottom: 3px; }
+}
+/* A phone on its side: everything in two columns, without scrolling. */
+@media (max-height: 560px) and (min-width: 660px) and (orientation: landscape) {
+  #menu { grid-template-columns: minmax(0, min(640px, 100vw - 134px)); } #setup { grid-template-columns: 1fr 1fr; column-gap: 16px; } #go, #loadbar { grid-column: 1 / -1; } #raceonly { grid-template-columns: 2.1fr 1fr; } #raceonly .seg > div { grid-auto-columns: auto; } #raceonly .seg span { font-size: 14px; } #menu #keys { padding: 3px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
