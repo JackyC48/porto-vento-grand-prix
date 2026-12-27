@@ -50,8 +50,9 @@ kbd { font: inherit; background: #fff; color: var(--ink); border-radius: 4px; pa
 .fortouch { display: none; line-height: 1.4; }
 .istouch .fortouch { display: inline; } .istouch .forkeys { display: none; }
 @media (orientation: landscape) { .fortouch i { display: none; } } .fortouch i { font-style: normal; }
-claude-share { position: absolute; top: var(--t); right: var(--r); }
-#share { min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font-weight: 700; }
+claude-share, #install { position: absolute; top: var(--t); right: var(--r); }
+#share, #install { min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font-weight: 700; }
+#install-how { position: absolute; top: calc(var(--t) + 52px); right: var(--r); width: 236px; padding: 11px 14px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 15px; line-height: 1.4; box-shadow: 0 6px 24px rgba(15, 42, 51, .45); }
 
 /* ---------- Race display ---------- */
 #hud { position: fixed; inset: 0; pointer-events: none; color: #fff; font-variant-numeric: tabular-nums; }
@@ -148,7 +149,11 @@ tr.me td { background: var(--ink); color: #fff; } td.top { color: #7a2bb8; font-
 @media (max-width: 620px) and (orientation: landscape) {
   .compact #lights { top: calc(var(--t) + 52px); } .compact #lights ~ #message { font-size: 17px; padding: 4px 10px 5px; } .compact #lights:not([hidden]) ~ #message { top: calc(var(--t) + 98px); max-width: calc(100vw - 28px); }
 }
-@media (max-width: 410px) { #placeof { display: none; } }
+@media (max-width: 440px) {      /* upright phones: the lap count goes under the place, clear of the buttons */
+  .compact #spot { display: grid; grid-template-columns: auto auto; justify-content: start; padding: 4px 12px 5px; }
+  #place { font-size: 26px; } #lapsmall { grid-column: 1 / -1; margin-left: 0; font-size: 13px; line-height: 1.2; } .compact #map { top: calc(var(--t) + 54px); }
+}
+@media (max-width: 340px) { #placeof { display: none; } }
 @media (max-height: 335px) { #map, #times dl { display: none; } }
 @media (max-width: 720px) and (orientation: portrait) {
   #menu { grid-template-columns: minmax(0, 1fr); align-content: space-between; padding: calc(var(--t) + 6px) var(--r) var(--b) var(--l); gap: 10px; }
