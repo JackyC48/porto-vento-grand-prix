@@ -1,0 +1,21 @@
+{
+  "name": "Porto Vento Grand Prix",
+  "short_name": "Porto Vento",
+  "description": "A 3D racing game. Race nine rivals around a seaside circuit, or chase your own ghost in a time trial.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "theme_color": "#3f8fcb",
+  "background_color": "#3f8fcb",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "icons/picture-race.jpg", "sizes": "1600x720", "type": "image/jpeg", "label": "Racing nine rivals" },
+    { "src": "icons/picture-menu.jpg", "sizes": "1600x720", "type": "image/jpeg", "label": "Choosing a car" }
+  ]
+}
